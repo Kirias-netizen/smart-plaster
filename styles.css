@@ -531,10 +531,11 @@ h1 {
 
 .stats {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 16px;
+  container-type: inline-size;
 }
-.stat { text-align: center; position: relative; }
+.stat { text-align: center; position: relative; min-width: 0; }
 .stat + .stat::before {
   content: "";
   position: absolute;
@@ -1220,12 +1221,14 @@ h1 {
   text-transform: uppercase;
   opacity: 0.85;
 }
+.show-alert-card { container-type: inline-size; }
 #show-alert-title {
   margin: 12px 0 0;
-  font-size: clamp(56px, 11vw, 132px);
+  font-size: clamp(34px, 9.4cqi, 112px);
   font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
 }
 .show-sub {
   margin-top: 16px;
@@ -1249,18 +1252,84 @@ h1 {
 .show-alert.is-buzz .show-alert-card { animation: buzz 0.45s linear; }
 
 html.is-projector .app { max-width: min(880px, 100%); }
-html.is-projector h1 { font-size: 48px; }
-html.is-projector .stat .v { font-size: 64px; }
-html.is-projector .metric-val { font-size: 22px; }
-html.is-projector .live-wearer { font-size: 28px; }
-html.is-projector .drink-main { font-size: 26px; }
-html.is-projector #live-balance { font-size: 28px; }
-html.is-projector .curve { height: 84px; }
+html.is-projector h1 { font-size: clamp(32px, 8vw, 48px); }
+html.is-projector .stats {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.22fr);
+}
+html.is-projector .stat .v {
+  font-size: clamp(20px, 8.2cqi, 64px);
+  white-space: nowrap;
+}
+html.is-projector .u-inline { font-size: 0.38em; }
+html.is-projector .metric-val { font-size: clamp(15px, 4.2vw, 22px); }
+html.is-projector .live-wearer { font-size: clamp(16px, 4.5vw, 28px); }
+html.is-projector .drink-main { font-size: clamp(16px, 4.6vw, 26px); }
+html.is-projector #live-balance { font-size: clamp(16px, 4.8vw, 28px); }
+html.is-projector .curve { height: clamp(40px, 10vw, 84px); }
 
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 520px) {
   .app { max-width: min(960px, 100%); }
   h1 { font-size: 44px; }
-  .stat .v { font-size: 56px; }
+  .stat .v { font-size: clamp(28px, 5vw, 56px); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-live.screen { padding-top: calc(6px + var(--sat)); }
+  .live-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+    grid-template-areas:
+      "top top"
+      "title title"
+      "who who"
+      "stats drink"
+      "route hydro"
+      "sensor hydro"
+      "foot foot";
+    column-gap: 12px;
+    row-gap: 4px;
+    align-content: start;
+  }
+  .live-scroll .toprow { grid-area: top; }
+  .live-scroll .title-row { grid-area: title; }
+  .live-scroll .live-wearer { grid-area: who; }
+  .live-scroll .stats { grid-area: stats; margin-top: 0; }
+  .live-scroll .route { grid-area: route; height: 18px; margin: 0 2px; }
+  .live-scroll .curve-wrap { display: none; }
+  .live-scroll .sensor-card { grid-area: sensor; margin-top: 0; padding: 6px 8px; }
+  .live-scroll .plaster-wrap { width: 36px; height: 36px; }
+  .live-scroll .card-head { margin-bottom: 2px; }
+  .live-scroll .metrics { gap: 2px; }
+  .live-scroll .metric-name { font-size: 12px; }
+  .live-scroll .metric-val,
+  html.is-projector .live-scroll .metric-val { font-size: 13px; }
+  .live-scroll .subu { height: 11px; margin-top: 0; }
+  .live-scroll .stat .k { font-size: 10px; letter-spacing: 0.06em; }
+  .live-scroll .fine { font-size: 11px; }
+  .live-scroll .hint { display: none; }
+  .live-scroll .drink {
+    grid-area: drink;
+    margin-top: 0;
+    align-self: stretch;
+    padding: 8px 10px 8px 12px;
+  }
+  .live-scroll .hydro { grid-area: hydro; margin-top: 0; align-self: center; }
+  .live-scroll .hydro-top { margin-bottom: 6px; font-size: 13px; }
+  .live-scroll .balance-row { margin-top: 6px; font-size: 13px; }
+  .live-scroll .foot-note {
+    grid-area: foot;
+    margin-top: 0;
+    padding: 0;
+  }
+  .live-scroll .stat .v,
+  html.is-projector .live-scroll .stat .v { font-size: clamp(20px, 3.4vw, 30px); }
+  .live-scroll h1,
+  html.is-projector .live-scroll h1 { font-size: 26px; }
+  .live-scroll .title-row { margin-top: 0; }
+  .live-scroll .toprow { min-height: 28px; }
+  .live-scroll .drink-main,
+  html.is-projector .live-scroll .drink-main { font-size: 16px; }
+  .live-scroll .balance-row { margin-top: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
