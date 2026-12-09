@@ -1,14 +1,12 @@
 "use strict";
 
 const DRINK_ML = 250;
-const ALERT_AFTER_MS = 4000;
-const BASE_ELAPSED = 43 * 60 + 50;
-const BASE_DISTANCE = 8.4;
-const BASE_FLUID = 0.8;
-const BASE_SODIUM = 710;
-const PACE_BASE = 312;
-/* Totals climb a little faster than wall-clock so a short demo still moves. */
-const PHYS = 8;
+/* A 15 km run plays back in about 75 seconds. Hot day is faster. */
+const DEMO_SECONDS = 75;
+const DEMO_KM = 15;
+const DEMO_PACE = 312;
+const DEMO_RUN_SECONDS = DEMO_KM * DEMO_PACE;
+const HOT_SPEED = 1.65;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -17,9 +15,16 @@ let current = "home";
 let connected = false;
 let run = null;
 let savedRuns = [];
+let wearerName = "";
+let hotDay = false;
 let pairTimer = 0;
+let foundTimer = 0;
+let alertLinkTimer = 0;
 let toastTimer = 0;
 let rafId = 0;
+let lastBalance = null;
+let audioCtx = null;
+let suppressLogoClick = false;
 
 function text(el, value) {
   if (el && el.textContent !== value) el.textContent = value;
@@ -46,12 +51,24 @@ function formatPace(secPerKm) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function formatBalance(liters) {
+  const abs = Math.abs(liters);
+  const body = `${abs.toFixed(2)} L`;
+  if (liters > 0.004) return `+${body}`;
+  if (liters < -0.004) return `−${body}`;
+  return body;
+}
+
 function nextStation(km) {
   return Math.floor(km / 5) * 5 + 5;
 }
 
 function stationLine(km) {
   return `at the next station (km ${nextStation(km)})`;
+}
+
+function cleanName(value) {
+  return String(value || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 32);
 }
 
 function haptic(pattern) {
@@ -62,17 +79,63 @@ function haptic(pattern) {
   }
 }
 
+function audioContext() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) audioCtx = new AC();
+  return audioCtx;
+}
+
+function beep(freq) {
+  try {
+    const ctx = audioContext();
+    if (!ctx) return;
+    const play = () => {
+      const t = ctx.currentTime;
+      const tone = (frequency, when, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(frequency, t + when);
+        gain.gain.setValueAtTime(0.0001, t + when);
+        gain.gain.exponentialRampToValueAtTime(0.2, t + when + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + when + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t + when);
+        osc.stop(t + when + dur + 0.02);
+      };
+      tone(freq || 880, 0, 0.16);
+      tone((freq || 880) * 1.33, 0.18, 0.18);
+    };
+    if (ctx.state === "suspended") ctx.resume().then(play).catch(() => {});
+    else play();
+  } catch (err) {
+    /* Autoplay can block audio. The alert still shows. */
+  }
+}
+
+function speedNow() {
+  return hotDay ? HOT_SPEED : 1;
+}
+
 function compute(now) {
-  const dt = Math.max(0, (now - run.t0) / 1000);
-  const pace = PACE_BASE + Math.sin(dt / 2.8) * 6 + Math.sin(dt * 0.85) * 2;
-  const distance = BASE_DISTANCE + dt / PACE_BASE;
-  const sweat = 1.1 + Math.min(0.2, dt / 90) + Math.sin(dt / 3.1) * 0.07;
-  const sodiumRate = 820 + Math.min(50, dt * 0.7) + Math.sin(dt / 2.5) * 24;
-  const fluid = BASE_FLUID + (1.1 * dt * PHYS) / 3600;
-  const sodium = BASE_SODIUM + (820 * dt * PHYS) / 3600;
-  const elapsed = BASE_ELAPSED + dt;
+  const real = Math.max(0, (now - run.t0) / 1000);
+  const progress = Math.min(1, (real * speedNow()) / DEMO_SECONDS);
+  const distance = DEMO_KM * progress;
+  const elapsed = DEMO_RUN_SECONDS * progress;
+  const pace = (hotDay ? 300 : DEMO_PACE) + Math.sin(progress * 20) * 7;
+  const sweatBase = hotDay ? 1.55 : 1.15;
+  const sweat = sweatBase + 0.4 * progress + Math.sin(progress * 22) * 0.08;
+  const sodiumBase = hotDay ? 980 : 760;
+  const sodiumRate = sodiumBase + 320 * progress + Math.sin(progress * 16) * 28;
+  const hours = elapsed / 3600;
+  const fluid = ((sweatBase + sweat) / 2) * hours;
+  const sodium = ((sodiumBase + sodiumRate) / 2) * hours;
+  const intake = run.intakeMl;
   return {
-    dt,
+    dt: real,
+    progress,
     elapsed,
     distance,
     pace,
@@ -80,15 +143,15 @@ function compute(now) {
     sodiumRate,
     fluid,
     sodium,
-    intake: run.intakeMl
+    intake,
+    balance: intake / 1000 - fluid
   };
 }
 
 function hydroPos(snap, wobble) {
-  const extra = Math.max(0, snap.fluid - BASE_FLUID);
-  const drank = snap.intake > 0 ? 0.07 : 0;
-  const wave = wobble ? Math.sin(snap.dt / 4.5) * 0.032 : 0;
-  return Math.min(0.9, Math.max(0.22, 0.6 + extra * 0.85 - drank + wave));
+  const deficit = Math.max(0, snap.fluid - snap.intake / 1000);
+  const wave = wobble ? Math.sin((snap.dt || 0) / 3) * 0.012 : 0;
+  return Math.min(0.9, Math.max(0.22, 0.58 + deficit * 0.22 + wave));
 }
 
 function hydroMeta(pos) {
@@ -97,8 +160,10 @@ function hydroMeta(pos) {
   return { text: "Optimal", cls: "is-opt" };
 }
 
-function scoreOf(pos) {
-  return Math.min(94, Math.max(62, Math.round(104 - pos * 36)));
+function scoreOf(snap) {
+  const deficit = Math.max(0, snap.fluid - snap.intake / 1000);
+  const s = 88 - deficit * 5 + (snap.intake > 0 ? 5 : 0);
+  return Math.round(Math.min(96, Math.max(64, s)));
 }
 
 function tipFor(snap) {
@@ -111,6 +176,67 @@ function setKnob(id, pos) {
   if (knob) knob.style.left = `${(pos * 100).toFixed(2)}%`;
 }
 
+function curvePoint(t, sweatBase) {
+  const sweat = sweatBase + 0.45 * t + Math.sin(t * 18) * 0.1;
+  const x = t * 300;
+  const y = 56 - ((sweat - 0.95) / 1.15) * 46;
+  return `${x.toFixed(1)} ${Math.max(6, Math.min(58, y)).toFixed(1)}`;
+}
+
+function drawCurve(snap) {
+  const path = $("#sweat-curve-path");
+  const rest = $("#sweat-curve-rest");
+  if (!path || !rest) return;
+  const sweatBase = hotDay ? 1.55 : 1.15;
+  const steps = 48;
+  let full = "";
+  let done = "";
+  const end = Math.max(snap.progress, 0.02);
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    full += `${i === 0 ? "M" : "L"}${curvePoint(t, sweatBase)}`;
+    if (t <= end + 0.0001) done += `${done ? "L" : "M"}${curvePoint(t, sweatBase)}`;
+  }
+  rest.setAttribute("d", full);
+  path.setAttribute("d", done);
+}
+
+function paintWearer() {
+  const live = $("#live-wearer");
+  const paired = $("#paired-wearer");
+  const found = $("#pair-wearer");
+  [live, paired, found].forEach((el) => {
+    if (!el) return;
+    el.hidden = !wearerName;
+    text(el, wearerName);
+  });
+}
+
+function setWearer(value) {
+  wearerName = cleanName(value);
+  const input = $("#wearer-name");
+  if (input && document.activeElement !== input && input.value !== wearerName) input.value = wearerName;
+  paintWearer();
+}
+
+function setHot(on) {
+  const next = Boolean(on);
+  if (next === hotDay) {
+    document.documentElement.dataset.hot = hotDay ? "1" : "0";
+    return;
+  }
+  if (run && !run.finishedSnap) {
+    const snap = compute(performance.now());
+    hotDay = next;
+    const realNeeded = (snap.progress * DEMO_SECONDS) / speedNow();
+    run.t0 = performance.now() - realNeeded * 1000;
+  } else {
+    hotDay = next;
+  }
+  document.documentElement.dataset.hot = hotDay ? "1" : "0";
+  if (current === "live" && run && !run.finishedSnap) paintLive(compute(performance.now()));
+}
+
 function paintLive(snap) {
   text($("#live-distance"), snap.distance.toFixed(1));
   text($("#live-pace"), formatPace(snap.pace));
@@ -118,7 +244,17 @@ function paintLive(snap) {
   text($("#live-sweat"), `${snap.sweat.toFixed(1)} L/h`);
   text($("#live-sodium"), `${Math.round(snap.sodiumRate)} mg/h`);
   text($("#live-fluid"), `${snap.fluid.toFixed(2)} L`);
-  text($("#live-station"), stationLine(snap.distance));
+
+  const balanceEl = $("#live-balance");
+  if (balanceEl) {
+    text(balanceEl, formatBalance(snap.balance));
+    if (lastBalance !== null && snap.balance > lastBalance + 0.02) {
+      balanceEl.classList.remove("is-up");
+      void balanceEl.offsetWidth;
+      balanceEl.classList.add("is-up");
+    }
+    lastBalance = snap.balance;
+  }
 
   const pos = hydroPos(snap, true);
   const meta = hydroMeta(pos);
@@ -128,7 +264,7 @@ function paintLive(snap) {
   label.classList.add(meta.cls);
   setKnob("#live-hydro-knob", pos);
 
-  const pct = Math.min(94, (snap.distance / 16) * 100);
+  const pct = Math.min(96, Math.max(2, (snap.distance / DEMO_KM) * 100));
   const done = $("#route-done");
   const pin = $("#route-pin");
   if (done) done.style.width = `${pct}%`;
@@ -138,10 +274,12 @@ function paintLive(snap) {
   const drink = $("#live-drink");
   drink.classList.toggle("is-logged", logged);
   text($("#live-drink-kicker"), logged ? "Logged" : "Drink now:");
-  text($("#live-drink-main"), logged ? `${DRINK_ML} ml with electrolytes` : `${DRINK_ML} ml with electrolytes`);
+  text($("#live-drink-main"), `${DRINK_ML} ml with electrolytes`);
   text($("#live-station"), logged ? "Hydration updated" : stationLine(snap.distance));
   const chev = drink.querySelector(".chev");
   if (chev) chev.style.visibility = logged ? "hidden" : "visible";
+  drawCurve(snap);
+  paintWearer();
 }
 
 function paintAdvice() {
@@ -157,13 +295,15 @@ function paintSummary() {
   if (!run || !run.finishedSnap) return;
   const snap = run.finishedSnap;
   const pos = hydroPos(snap, false);
+  const loss = `${snap.fluid.toFixed(1)} L`;
   text($("#sum-distance"), snap.distance.toFixed(1));
   text($("#sum-pace"), formatPace(snap.pace));
   text($("#sum-time"), formatClock(snap.elapsed));
-  text($("#sum-fluid"), `${snap.fluid.toFixed(1)} L`);
+  text($("#sum-sweat"), loss);
+  text($("#sum-fluid"), loss);
   text($("#sum-sodium"), `${Math.round(snap.sodium)} mg`);
   text($("#sum-intake"), `${snap.intake} ml`);
-  text($("#sum-score"), String(scoreOf(pos)));
+  text($("#sum-score"), String(scoreOf(snap)));
   setKnob("#sum-knob", pos);
   const tip = $("#sum-tip span");
   if (tip) tip.textContent = tipFor(snap);
@@ -179,7 +319,6 @@ function paintActivity() {
   }
   empty.hidden = true;
   savedRuns.forEach((snap) => {
-    const pos = hydroPos(snap, false);
     const card = document.createElement("article");
     card.className = "card run-card";
     const top = document.createElement("div");
@@ -189,20 +328,22 @@ function paintActivity() {
     kicker.textContent = "Today";
     const score = document.createElement("div");
     score.className = "run-score";
-    score.textContent = `${scoreOf(pos)} / 100`;
+    score.textContent = `${scoreOf(snap)} / 100`;
     top.append(kicker, score);
     const main = document.createElement("div");
     main.className = "run-main";
     main.textContent = `${snap.distance.toFixed(1)} km · ${formatPace(snap.pace)} /km · ${formatClock(snap.elapsed)}`;
     const meta = document.createElement("div");
     meta.className = "run-meta";
-    meta.textContent = `Fluid loss ${snap.fluid.toFixed(1)} L · Sodium ${Math.round(snap.sodium)} mg`;
+    meta.textContent = `Sweat ${snap.fluid.toFixed(1)} L · Sodium ${Math.round(snap.sodium)} mg · Drunk ${snap.intake} ml`;
     card.append(top, main, meta);
     list.appendChild(card);
   });
 }
 
 function renderChrome() {
+  document.documentElement.dataset.screen = current;
+  document.documentElement.dataset.hot = hotDay ? "1" : "0";
   const showTabs = ["home", "live", "summary", "activity", "plan", "profile"].includes(current);
   $("#tabbar").hidden = !showTabs;
 
@@ -239,12 +380,17 @@ function renderChrome() {
   $$("[data-resume]").forEach((el) => {
     el.hidden = !inProgress;
   });
+  paintWearer();
 }
 
 function navigate(next, dir) {
   if (next === current) {
     renderChrome();
     return;
+  }
+  if (current === "pair") {
+    window.clearTimeout(foundTimer);
+    window.clearTimeout(pairTimer);
   }
   const app = $("#app");
   app.classList.toggle("is-back", dir < 0);
@@ -267,7 +413,7 @@ function navigate(next, dir) {
   const scroller = nextEl.querySelector(".scroll");
   if (scroller) scroller.scrollTop = 0;
 
-  if (next === "pair") resetPair();
+  if (next === "pair") armPairShow();
   if (next === "paired") replayPaired();
   if (next === "live" && run && !run.finishedSnap) paintLive(compute(performance.now()));
   if (next === "advice") paintAdvice();
@@ -284,12 +430,23 @@ function replayPaired() {
   el.classList.add("play");
 }
 
-function resetPair() {
+function armPairShow() {
   window.clearTimeout(pairTimer);
+  window.clearTimeout(foundTimer);
   const btn = $("#pair-go");
   btn.disabled = false;
   btn.textContent = "Pair";
-  $("#radar").classList.remove("is-locking");
+  const radar = $("#radar");
+  radar.classList.remove("is-locking", "is-found");
+  const status = $("#pair-status");
+  status.classList.remove("is-found");
+  text($("#pair-status-text"), "Searching…");
+  foundTimer = window.setTimeout(() => {
+    radar.classList.add("is-found");
+    status.classList.add("is-found");
+    text($("#pair-status-text"), "Smart Plaster found");
+    haptic([12, 40, 16]);
+  }, 2200);
 }
 
 function beginPair() {
@@ -298,21 +455,29 @@ function beginPair() {
   btn.disabled = true;
   btn.textContent = "Pairing…";
   $("#radar").classList.add("is-locking");
+  const typed = $("#wearer-name");
+  if (typed) setWearer(typed.value);
   pairTimer = window.setTimeout(() => {
     connected = true;
-    resetPair();
+    btn.disabled = false;
+    btn.textContent = "Pair";
+    $("#radar").classList.remove("is-locking");
+    window.clearTimeout(foundTimer);
     haptic([12, 40, 16]);
     navigate("paired", 1);
   }, 900);
 }
 
 function startRun() {
+  const typed = $("#wearer-name");
+  if (typed) setWearer(typed.value);
   run = {
     t0: performance.now(),
     intakeMl: 0,
     alerted: false,
     finishedSnap: null
   };
+  lastBalance = null;
 }
 
 function finishRun() {
@@ -323,31 +488,62 @@ function finishRun() {
   run.finishedSnap = compute(performance.now());
   run.alerted = true;
   closeAlert(true);
+  closeShowAlert();
   navigate("summary", 1);
 }
 
 function saveRun() {
-  if (run && run.finishedSnap) {
-    savedRuns.unshift(Object.assign({}, run.finishedSnap));
-  }
+  if (run && run.finishedSnap) savedRuns.unshift(Object.assign({}, run.finishedSnap));
   run = null;
   connected = false;
   closeAlert(true);
+  closeShowAlert();
   navigate("home", 0);
   toast("Run saved");
 }
 
 function fullReset() {
+  window.clearTimeout(alertLinkTimer);
   connected = false;
   run = null;
   savedRuns = [];
+  hotDay = false;
+  lastBalance = null;
   closeAlert(true);
+  closeShowAlert();
   closeMenu();
-  resetPair();
+  window.clearTimeout(pairTimer);
+  window.clearTimeout(foundTimer);
+  const btn = $("#pair-go");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "Pair";
+  }
+  $("#radar").classList.remove("is-locking", "is-found");
   paintActivity();
   if (current !== "home") navigate("home", -1);
   else renderChrome();
   toast("Demo restarted");
+}
+
+function restartLap() {
+  window.clearTimeout(alertLinkTimer);
+  closeShowAlert();
+  closeAlert(true);
+  connected = true;
+  if (!run || run.finishedSnap) startRun();
+  else {
+    run.t0 = performance.now();
+    run.intakeMl = 0;
+    run.alerted = false;
+    run.finishedSnap = null;
+    lastBalance = null;
+  }
+  if (current !== "live") navigate("live", 0);
+  else {
+    paintLive(compute(performance.now()));
+    renderChrome();
+  }
 }
 
 function toast(message) {
@@ -379,9 +575,48 @@ function closeAlert(immediate) {
   if (immediate) sheet.classList.remove("is-buzz");
 }
 
+function openShowAlert() {
+  const el = $("#show-alert");
+  const card = $("#show-alert-card");
+  const sub = $("#show-alert-sub");
+  text(sub, wearerName ? `${wearerName} · 250 ml with electrolytes` : "250 ml with electrolytes");
+  el.classList.add("is-on");
+  card.classList.remove("is-buzz");
+  void card.offsetWidth;
+  card.classList.add("is-buzz");
+  haptic([20, 40, 20, 50, 30]);
+  beep(880);
+}
+
+function closeShowAlert() {
+  $("#show-alert").classList.remove("is-on");
+  $("#show-alert-card").classList.remove("is-buzz");
+}
+
+function fireShowAlert() {
+  if (!run || run.finishedSnap) {
+    connected = true;
+    startRun();
+    if (current !== "live") navigate("live", 1);
+  }
+  run.alerted = true;
+  openShowAlert();
+}
+
+function confirmDrink() {
+  if (run && !run.finishedSnap) {
+    run.intakeMl += DRINK_ML;
+    run.alerted = true;
+  }
+  closeShowAlert();
+  if (current === "live" && run && !run.finishedSnap) paintLive(compute(performance.now()));
+  beep(660);
+}
+
 function openAdvice() {
   if (run) run.alerted = true;
   closeAlert(false);
+  closeShowAlert();
   navigate("advice", 1);
 }
 
@@ -395,18 +630,119 @@ function closeMenu() {
   $("#menu").classList.remove("is-on");
 }
 
+function bindPress(el, { onLong, onDouble, longMs }) {
+  if (!el) return;
+  let timer = 0;
+  let longFired = false;
+  let lastUp = 0;
+  el.addEventListener("pointerdown", (event) => {
+    if (event.button && event.button !== 0) return;
+    longFired = false;
+    try { el.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    timer = window.setTimeout(() => {
+      longFired = true;
+      if (onLong) onLong();
+    }, longMs || 550);
+  });
+  el.addEventListener("pointerup", () => {
+    window.clearTimeout(timer);
+    if (longFired) return;
+    const now = performance.now();
+    if (onDouble && now - lastUp < 340) {
+      lastUp = 0;
+      onDouble();
+    } else lastUp = now;
+  });
+  el.addEventListener("pointercancel", () => window.clearTimeout(timer));
+  el.addEventListener("contextmenu", (event) => event.preventDefault());
+}
+
+function bindTripleTap(el, fn) {
+  if (!el) return;
+  let taps = [];
+  el.addEventListener("pointerup", () => {
+    const now = performance.now();
+    taps = taps.filter((stamp) => now - stamp < 520);
+    taps.push(now);
+    if (taps.length >= 3) {
+      taps = [];
+      fn();
+    }
+  });
+}
+
 function frame(now) {
   rafId = requestAnimationFrame(frame);
   if (!run || run.finishedSnap) return;
   if (current === "live") paintLive(compute(now));
-  if (!run.alerted && connected && now - run.t0 >= ALERT_AFTER_MS && current === "live") {
-    run.alerted = true;
-    openAlert();
+}
+
+function readLinkFlag(name) {
+  const params = new URLSearchParams(location.search);
+  const hash = (location.hash || "").replace(/^#/, "").split(/[?&]/)[0];
+  return params.has(name) || hash === name;
+}
+
+function syncProjector() {
+  const params = new URLSearchParams(location.search);
+  const hash = (location.hash || "").replace(/^#/, "");
+  const asked = params.has("projector") || hash === "projector";
+  const wide = window.matchMedia("(min-width: 900px)").matches;
+  const landscape = window.matchMedia("(orientation: landscape) and (min-width: 700px)").matches;
+  document.documentElement.classList.toggle("is-projector", Boolean(asked || wide || landscape));
+}
+
+function applyDeepLink() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("name")) setWearer(params.get("name"));
+  if (readLinkFlag("hot")) setHot(true);
+  syncProjector();
+  const alert = readLinkFlag("alert");
+  const demo = readLinkFlag("demo");
+  const pair = readLinkFlag("pair");
+  if (pair && !alert && !demo) {
+    navigate("pair", 1);
+    return;
+  }
+  if (alert || demo) {
+    connected = true;
+    startRun();
+    navigate("live", 1);
+    if (alert) {
+      alertLinkTimer = window.setTimeout(() => {
+        if (run && !run.finishedSnap) {
+          run.alerted = true;
+          openShowAlert();
+        }
+      }, 1000);
+    }
   }
 }
 
 function bind() {
-  $("#home-logo").addEventListener("click", fullReset);
+  $("#home-logo").addEventListener("click", () => {
+    if (suppressLogoClick) {
+      suppressLogoClick = false;
+      return;
+    }
+    fullReset();
+  });
+  bindPress($("#home-logo"), {
+    onLong: () => {
+      suppressLogoClick = true;
+      fireShowAlert();
+    }
+  });
+  bindPress($("#live-logo"), {
+    onLong: () => fireShowAlert(),
+    onDouble: () => fireShowAlert()
+  });
+  bindTripleTap($("#live-title"), () => setHot(!hotDay));
+  bindPress($("#live-distance-stat"), {
+    longMs: 600,
+    onLong: () => restartLap()
+  });
+
   $("#home-connect").addEventListener("click", () => navigate("pair", 1));
   $("#home-start").addEventListener("click", () => {
     if (run && !run.finishedSnap) {
@@ -421,10 +757,17 @@ function bind() {
     navigate("live", 1);
   });
 
-  $("#pair-back").addEventListener("click", () => {
-    resetPair();
-    navigate("home", -1);
+  const nameInput = $("#wearer-name");
+  nameInput.addEventListener("input", () => {
+    wearerName = String(nameInput.value || "").replace(/[\u0000-\u001F]/g, "").slice(0, 32);
+    paintWearer();
   });
+  nameInput.addEventListener("change", () => setWearer(nameInput.value));
+  nameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") nameInput.blur();
+  });
+
+  $("#pair-back").addEventListener("click", () => navigate("home", -1));
   $("#pair-go").addEventListener("click", beginPair);
   $("#paired-start").addEventListener("click", () => {
     if (!(run && !run.finishedSnap)) startRun();
@@ -436,17 +779,11 @@ function bind() {
     if ($("#menu").classList.contains("is-on")) closeMenu();
     else openMenu();
   });
-  $("#live-drink").addEventListener("click", () => {
-    if (!run || run.intakeMl > 0) {
-      openAdvice();
-      return;
-    }
-    openAdvice();
-  });
+  $("#live-drink").addEventListener("click", () => openAdvice());
 
   $("#advice-back").addEventListener("click", () => navigate("live", -1));
   $("#advice-gotit").addEventListener("click", () => {
-    if (run && run.intakeMl === 0 && !run.finishedSnap) run.intakeMl = DRINK_ML;
+    if (run && !run.finishedSnap && run.intakeMl === 0) run.intakeMl = DRINK_ML;
     navigate("live", -1);
   });
 
@@ -478,20 +815,29 @@ function bind() {
     if (event.target.closest("#alert-open")) return;
     openAdvice();
   });
+  $("#show-alert-confirm").addEventListener("click", confirmDrink);
 
   $("#menu-restart").addEventListener("click", fullReset);
   $("#menu-close").addEventListener("click", closeMenu);
   $("#menu-backdrop").addEventListener("click", closeMenu);
-}
 
-function registerWorker() {
-  if (!("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {
-    /* Offline support is optional if registration is blocked. */
-  });
+  document.addEventListener("pointerdown", () => {
+    try {
+      const ctx = audioContext();
+      if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+    } catch (err) { /* ignore */ }
+  }, { once: true });
 }
 
 bind();
 renderChrome();
+applyDeepLink();
 rafId = requestAnimationFrame(frame);
-registerWorker();
+syncProjector();
+window.addEventListener("resize", syncProjector);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {
+    /* Offline support is optional if registration is blocked. */
+  });
+}

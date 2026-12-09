@@ -16,9 +16,30 @@ Then open the site on your phone. In Safari: Share → Add to Home Screen, and l
 
 ## Flow
 
-Home → Connect Smart Plaster → Pair → Start Run. The live screen keeps its own clock, pace, and sensor totals. A drink alert appears after a few seconds. Finish run opens the summary. Save run returns Home to a fresh, unpaired state.
+Home → Connect Smart Plaster → Pair. Pairing plays Searching…, then Smart Plaster found. Start Run plays a 15 km time-lapse in about 75 seconds. Finish run opens the summary. Save run returns Home unpaired.
 
-Tap the three-bar mark on Home to restart the demo. On Live Run, the menu has the same restart.
+A single tap on the three-bar mark on Home restarts the whole demo. On Live Run, the menu has the same restart.
+
+## Presentation
+
+These gestures are invisible on screen:
+
+- Drink alert now: double-tap or long-press the three-bar mark on Live Run. A long-press on the Home mark does the same.
+- Hot day / high load: triple-tap the Live Run title. Triple-tap again to turn it off. Numbers climb faster. Nothing is labeled.
+- Restart the time-lapse at 0 km: long-press the distance figure.
+
+Deep links, including from a slide:
+
+- `?alert` opens Live Run and, after about a second, the full-screen drink alert
+- `?demo` starts the time-lapse
+- `?pair` opens the pairing show
+- `?name=Prof.%20Hube` sets the wearer name
+- `?hot` starts in the faster hot-day mode
+- `?projector` uses the large type
+
+Example: `https://kirias-netizen.github.io/smart-plaster/?alert&name=Prof.%20Hube`
+
+Confirm on the full-screen alert logs 250 ml with electrolytes and the fluid balance rises. The alert tries a short beep and still works if the browser blocks audio.
 
 ## Mark
 
