@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Smart Plaster">
+  <title>Smart Plaster</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <style>html,body{background:#000}</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- 1 Home -->
+    <section class="screen with-tabs is-on" id="screen-home" data-screen="home" aria-label="Home">
+      <div class="scroll">
+        <button class="logo-btn" id="home-logo" type="button" aria-label="Restart demo">
+          <img src="./assets/logo.svg" alt="">
+        </button>
+        <p class="greet">Good morning</p>
+        <h1>Ready to run?</h1>
+
+        <article class="card plaster-card">
+          <div class="card-head">
+            <span class="eyebrow">Smart Plaster</span>
+            <span class="conn" id="home-conn"><i></i><span id="home-status">Not connected</span></span>
+          </div>
+          <div class="plaster-row">
+            <div class="plaster-wrap sm">
+              <img src="./assets/plaster.png" alt="">
+            </div>
+            <p id="home-blurb">Connect your patch to get live drink advice during your run.</p>
+          </div>
+          <button class="btn btn-primary" id="home-connect" type="button">Connect Smart Plaster</button>
+        </article>
+
+        <article class="card how-card">
+          <p class="eyebrow">How it works</p>
+          <ul class="how">
+            <li>
+              <span class="how-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+              </span>
+              <span>Measures your sweat rate live</span>
+            </li>
+            <li>
+              <span class="how-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3.5V8L6.2 17.2A3.2 3.2 0 0 0 9.1 21.5h5.8a3.2 3.2 0 0 0 2.9-4.3L14 8V3.5"/></svg>
+              </span>
+              <span>Tracks your sodium loss</span>
+            </li>
+            <li>
+              <span class="how-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M9.5 2.5h5V6l1.2 1.8a5.5 5.5 0 0 1 .8 2.9V19a2.2 2.2 0 0 1-2.2 2.2h-4.6A2.2 2.2 0 0 1 7.5 19v-8.3a5.5 5.5 0 0 1 .8-2.9L9.5 6V2.5z"/></svg>
+              </span>
+              <span>Tells you when and what to drink</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+      <div class="dock">
+        <button class="btn btn-light" id="home-start" type="button">Start Run</button>
+      </div>
+    </section>
+
+    <!-- 2 Pair -->
+    <section class="screen" id="screen-pair" data-screen="pair" aria-label="Pair Smart Plaster" aria-hidden="true" inert>
+      <button class="back" id="pair-back" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        Back
+      </button>
+      <h1>Pair Smart Plaster</h1>
+      <div class="pair-stage">
+        <div class="radar" id="radar" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <div class="plaster-hero">
+            <img src="./assets/plaster.png" alt="">
+          </div>
+        </div>
+        <p class="pair-hint">Hold your phone close to the patch</p>
+        <p class="searching"><i></i>Searching...</p>
+      </div>
+      <div class="dock">
+        <button class="btn btn-primary" id="pair-go" type="button">Pair</button>
+      </div>
+    </section>
+
+    <!-- 3 Paired -->
+    <section class="screen" id="screen-paired" data-screen="paired" aria-label="Smart Plaster connected" aria-hidden="true" inert>
+      <div class="pair-stage paired-stage">
+        <div class="check-badge" aria-hidden="true">
+          <svg class="check" viewBox="0 0 120 120">
+            <circle class="check-ring" cx="60" cy="60" r="46"></circle>
+            <path class="check-mark" d="M36 62.5 52 78.5 84 44"></path>
+          </svg>
+        </div>
+        <h1 class="paired-title">Smart Plaster connected</h1>
+        <p class="paired-sub">Ready for your run</p>
+        <article class="card conn-card">
+          <div class="plaster-wrap xs">
+            <img src="./assets/plaster.png" alt="">
+          </div>
+          <div>
+            <div class="eyebrow">Smart Plaster</div>
+            <div class="conn is-on"><i></i>Connected</div>
+          </div>
+        </article>
+      </div>
+      <div class="dock">
+        <button class="btn btn-primary" id="paired-start" type="button">Start Run</button>
+      </div>
+    </section>
+
+    <!-- 4 Live Run -->
+    <section class="screen with-tabs" id="screen-live" data-screen="live" aria-label="Live Run" aria-hidden="true" inert>
+      <div class="scroll live-scroll">
+        <div class="toprow">
+          <img class="logo" src="./assets/logo.svg" alt="">
+          <button class="icon-btn" id="live-menu" type="button" aria-label="Menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+        <div class="title-row">
+          <h1>Live Run</h1>
+          <button class="finish" id="live-finish" type="button"><i></i>Finish run</button>
+        </div>
+
+        <div class="stats" aria-label="Run stats">
+          <div class="stat">
+            <div class="k">Distance</div>
+            <div class="v"><span id="live-distance">8.4</span><span class="u-inline">km</span></div>
+            <div class="subu"></div>
+          </div>
+          <div class="stat">
+            <div class="k">Pace</div>
+            <div class="v" id="live-pace">5:12</div>
+            <div class="subu">/km</div>
+          </div>
+          <div class="stat">
+            <div class="k">Time</div>
+            <div class="v" id="live-time">43:50</div>
+            <div class="subu"></div>
+          </div>
+        </div>
+
+        <div class="route" aria-hidden="true">
+          <div class="route-track"></div>
+          <div class="route-done" id="route-done"></div>
+          <svg class="route-pin" id="route-pin" viewBox="0 0 24 24">
+            <path fill="#1F5FD6" d="M12 2.2a6.6 6.6 0 0 0-6.6 6.6c0 4.9 6.6 12.6 6.6 12.6s6.6-7.7 6.6-12.6A6.6 6.6 0 0 0 12 2.2z"/>
+            <circle cx="12" cy="8.8" r="2.3" fill="#fff"/>
+          </svg>
+        </div>
+
+        <article class="card sensor-card">
+          <div class="card-head">
+            <span class="eyebrow">Smart Plaster</span>
+            <span class="conn is-on"><i></i>Connected</span>
+          </div>
+          <div class="sensor-body">
+            <div class="plaster-wrap">
+              <img src="./assets/plaster.png" alt="Smart Plaster sensor">
+            </div>
+            <div class="metrics">
+              <div class="metric">
+                <span class="metric-name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+                  Sweat rate
+                </span>
+                <span class="metric-val" id="live-sweat">1.1 L/h</span>
+              </div>
+              <div class="metric">
+                <span class="metric-name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3.5V8L6.2 17.2A3.2 3.2 0 0 0 9.1 21.5h5.8a3.2 3.2 0 0 0 2.9-4.3L14 8V3.5"/></svg>
+                  Sodium loss
+                </span>
+                <span class="metric-val" id="live-sodium">820 mg/h</span>
+              </div>
+              <div class="metric">
+                <span class="metric-name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2.5h5V6l1.2 1.8a5.5 5.5 0 0 1 .8 2.9V19a2.2 2.2 0 0 1-2.2 2.2h-4.6A2.2 2.2 0 0 1 7.5 19v-8.3a5.5 5.5 0 0 1 .8-2.9L9.5 6V2.5z"/></svg>
+                  Fluid loss
+                </span>
+                <span class="metric-val" id="live-fluid">0.80 L</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <button class="drink" id="live-drink" type="button">
+          <span class="drink-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+          </span>
+          <span class="drink-copy">
+            <span class="drink-kicker" id="live-drink-kicker">Drink now:</span>
+            <span class="drink-main" id="live-drink-main">250 ml with electrolytes</span>
+            <span class="drink-sub" id="live-station">at the next station (km 10)</span>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 15.5 12 9 18.5"/></svg>
+        </button>
+
+        <div class="hydro">
+          <div class="hydro-top">
+            <span>Hydration status</span>
+            <span class="hydro-label is-opt" id="live-hydro-label">Optimal</span>
+          </div>
+          <div class="hydro-track">
+            <div class="hydro-knob" id="live-hydro-knob"></div>
+          </div>
+        </div>
+
+        <div class="foot-note">
+          <p class="fine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+          <p class="hint">Demo data</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Drink advice -->
+    <section class="screen" id="screen-advice" data-screen="advice" aria-label="Drink advice" aria-hidden="true" inert>
+      <button class="back" id="advice-back" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        Back
+      </button>
+      <p class="context" id="advice-km">Live Run · km 8.4</p>
+      <h1>Drink advice</h1>
+      <div class="scroll">
+        <div class="drink static">
+          <span class="drink-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+          </span>
+          <span class="drink-copy">
+            <span class="drink-kicker">Drink now:</span>
+            <span class="drink-main">250 ml with electrolytes</span>
+            <span class="drink-sub" id="advice-station">at the next station (km 10)</span>
+          </span>
+        </div>
+
+        <article class="card why-card">
+          <p class="eyebrow">Why this advice</p>
+          <p class="why-lead">Based on your sweat rate and sodium loss</p>
+          <div class="metric">
+            <span class="metric-name">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+              Sweat rate
+            </span>
+            <span class="metric-val" id="advice-sweat">1.1 L/h</span>
+          </div>
+          <div class="metric">
+            <span class="metric-name">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3.5V8L6.2 17.2A3.2 3.2 0 0 0 9.1 21.5h5.8a3.2 3.2 0 0 0 2.9-4.3L14 8V3.5"/></svg>
+              Sodium loss
+            </span>
+            <span class="metric-val" id="advice-sodium">820 mg/h</span>
+          </div>
+        </article>
+
+        <p class="fine fine-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+        <p class="hint">Demo data</p>
+      </div>
+      <div class="dock">
+        <button class="btn btn-primary" id="advice-gotit" type="button">Got it</button>
+      </div>
+    </section>
+
+    <!-- 6 Run summary -->
+    <section class="screen with-tabs" id="screen-summary" data-screen="summary" aria-label="Run summary" aria-hidden="true" inert>
+      <div class="scroll summary-scroll">
+        <img class="logo" src="./assets/logo.svg" alt="">
+        <h1 class="summary-title">Run summary</h1>
+        <div class="stats">
+          <div class="stat">
+            <div class="k">Distance</div>
+            <div class="v"><span id="sum-distance">8.4</span><span class="u-inline">km</span></div>
+            <div class="subu"></div>
+          </div>
+          <div class="stat">
+            <div class="k">Pace</div>
+            <div class="v" id="sum-pace">5:12</div>
+            <div class="subu">/km</div>
+          </div>
+          <div class="stat">
+            <div class="k">Time</div>
+            <div class="v" id="sum-time">43:50</div>
+            <div class="subu"></div>
+          </div>
+        </div>
+
+        <article class="card sensor-card sum-card">
+          <div class="card-head">
+            <span class="eyebrow">Smart Plaster · This run</span>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <span class="metric-name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+                Total fluid loss
+              </span>
+              <span class="metric-val" id="sum-fluid">0.8 L</span>
+            </div>
+            <div class="metric">
+              <span class="metric-name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3.5V8L6.2 17.2A3.2 3.2 0 0 0 9.1 21.5h5.8a3.2 3.2 0 0 0 2.9-4.3L14 8V3.5"/></svg>
+                Sodium loss
+              </span>
+              <span class="metric-val" id="sum-sodium">710 mg</span>
+            </div>
+            <div class="metric">
+              <span class="metric-name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2.5h5V6l1.2 1.8a5.5 5.5 0 0 1 .8 2.9V19a2.2 2.2 0 0 1-2.2 2.2h-4.6A2.2 2.2 0 0 1 7.5 19v-8.3a5.5 5.5 0 0 1 .8-2.9L9.5 6V2.5z"/></svg>
+                Fluid intake
+              </span>
+              <span class="metric-val" id="sum-intake">250 ml</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card score-card">
+          <div class="score-top">
+            <span>Hydration score</span>
+            <span class="score-num"><strong id="sum-score">82</strong><span> / 100</span></span>
+          </div>
+          <div class="hydro-track score-track">
+            <div class="hydro-knob" id="sum-knob"></div>
+          </div>
+          <p class="tip" id="sum-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span>Next time: drink 200 ml earlier</span></p>
+        </article>
+
+        <p class="fine fine-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+        <p class="hint">Demo data</p>
+      </div>
+      <div class="dock">
+        <button class="btn btn-primary" id="summary-save" type="button">Save run</button>
+      </div>
+    </section>
+
+    <!-- Activity -->
+    <section class="screen with-tabs" id="screen-activity" data-screen="activity" aria-label="Activity" aria-hidden="true" inert>
+      <div class="scroll">
+        <button class="resume" type="button" data-resume hidden>
+          <span>Live run in progress</span>
+          <strong>Resume</strong>
+        </button>
+        <h1>Activity</h1>
+        <div class="empty" id="activity-empty">
+          <div class="empty-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="15.2" cy="4.6" r="1.7"/><path d="M4.5 15.2 8 13l2.2 1.6 2.4-4.2 2.8 1.5M9.2 20.5l1.8-4.2 2.3-1.2"/></svg>
+          </div>
+          <p class="empty-title">No runs yet</p>
+          <p class="empty-copy">Finish a run with Smart Plaster and save it. It will show up here.</p>
+        </div>
+        <div id="activity-list"></div>
+        <p class="fine fine-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+      </div>
+    </section>
+
+    <!-- Plan -->
+    <section class="screen with-tabs" id="screen-plan" data-screen="plan" aria-label="Plan" aria-hidden="true" inert>
+      <div class="scroll">
+        <button class="resume" type="button" data-resume hidden>
+          <span>Live run in progress</span>
+          <strong>Resume</strong>
+        </button>
+        <h1>Plan</h1>
+        <p class="eyebrow block">This week</p>
+        <article class="card list-card">
+          <div class="plan-row is-focus">
+            <div>
+              <div class="plan-day">Friday</div>
+              <div class="plan-name">Long run · 12 km</div>
+            </div>
+            <span class="pill">Smart Plaster</span>
+          </div>
+          <div class="plan-row">
+            <div>
+              <div class="plan-day">Wednesday</div>
+              <div class="plan-name">Easy · 8 km</div>
+            </div>
+          </div>
+          <div class="plan-row">
+            <div>
+              <div class="plan-day">Sunday</div>
+              <div class="plan-name">Recovery · 5 km</div>
+            </div>
+          </div>
+        </article>
+        <p class="hint hint-left">Friday’s long run is set up for live drink advice.</p>
+        <p class="fine fine-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+      </div>
+    </section>
+
+    <!-- Profile -->
+    <section class="screen with-tabs" id="screen-profile" data-screen="profile" aria-label="Profile" aria-hidden="true" inert>
+      <div class="scroll">
+        <button class="resume" type="button" data-resume hidden>
+          <span>Live run in progress</span>
+          <strong>Resume</strong>
+        </button>
+        <h1>Profile</h1>
+        <div class="profile-hero">
+          <div class="avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.2 19.2c1.3-3.1 3.6-4.6 6.8-4.6s5.5 1.5 6.8 4.6"/></svg>
+          </div>
+          <div>
+            <div class="profile-name">Runner</div>
+            <div class="profile-sub">Demo profile</div>
+          </div>
+        </div>
+        <article class="card list-card">
+          <div class="set-row">
+            <span>Smart Plaster</span>
+            <span class="conn" id="profile-conn"><i></i><span id="profile-status">Not connected</span></span>
+          </div>
+          <div class="set-row">
+            <span>Units</span>
+            <span class="set-val">Kilometres</span>
+          </div>
+          <div class="set-row">
+            <span>Drink advice</span>
+            <span class="set-val">Electrolytes</span>
+          </div>
+        </article>
+        <p class="fine fine-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Training tool – not a medical device</p>
+        <p class="hint">Demo data</p>
+      </div>
+    </section>
+
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <button class="tab is-active" type="button" data-tab="home" id="tab-home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5.2v-5.6H10.2V21H5a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="tab" type="button" data-tab="activity" id="tab-activity">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4.8" r="1.7"/><path d="M4.2 16.2 8.2 13.4l2.4 1.8 1.5-3.6-2.6-1.5 1.7-2.4 3.4 1.6 1.5 3.4M8.6 20.6l2-4.4 2.2-1"/></svg>
+        <span>Activity</span>
+      </button>
+      <button class="tab" type="button" data-tab="plan" id="tab-plan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg>
+        <span>Plan</span>
+      </button>
+      <button class="tab" type="button" data-tab="profile" id="tab-profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.1"/><path d="M5.2 19.4c1.2-3.2 3.5-4.8 6.8-4.8s5.6 1.6 6.8 4.8"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+
+    <div class="backdrop" id="alert-backdrop"></div>
+    <div class="sheet" id="alert" role="dialog" aria-modal="true" aria-label="Drink now">
+      <div class="sheet-inner" id="alert-card">
+        <div class="grab" aria-hidden="true"></div>
+        <div class="sheet-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3.2s5.2 5.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-3.6 5.2-9.2 5.2-9.2z"/></svg>
+        </div>
+        <p class="sheet-kicker">Drink now</p>
+        <p class="sheet-title">250 ml with electrolytes</p>
+        <p class="sheet-sub" id="alert-station">at the next station (km 10)</p>
+        <button class="btn btn-primary" id="alert-open" type="button">See drink advice</button>
+        <button class="btn btn-text" id="alert-later" type="button">Not now</button>
+      </div>
+    </div>
+
+    <div class="backdrop menu-backdrop" id="menu-backdrop"></div>
+    <div class="menu" id="menu">
+      <button type="button" id="menu-restart">Restart demo</button>
+      <button type="button" id="menu-close">Close</button>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <script src="./app.js"></script>
+  <noscript><p style="color:#fff;font-family:sans-serif;padding:24px">Smart Plaster needs JavaScript for this demo.</p></noscript>
+</body>
+</html>
