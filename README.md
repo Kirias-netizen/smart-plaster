@@ -16,7 +16,7 @@ Then open the site on your phone. In Safari: Share → Add to Home Screen, and l
 
 ## Flow
 
-Home → Connect Smart Plaster → Pair. Pairing plays Searching…, then Smart Plaster found. Start Run plays a 15 km time-lapse in about 75 seconds. Finish run opens the summary. Save run returns Home unpaired.
+Home → Connect Smart Plaster → Pair. Pairing plays Searching…, then Smart Plaster found. Start Run plays a 15 km time-lapse in about 75 seconds. At 15.0 km the summary opens after about two seconds. Finish run still opens it immediately. Save run returns Home unpaired.
 
 A single tap on the three-bar mark on Home restarts the whole demo. On Live Run, the menu has the same restart.
 

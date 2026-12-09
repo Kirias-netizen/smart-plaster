@@ -20,6 +20,7 @@ let hotDay = false;
 let pairTimer = 0;
 let foundTimer = 0;
 let alertLinkTimer = 0;
+let finishHoldTimer = 0;
 let toastTimer = 0;
 let rafId = 0;
 let lastBalance = null;
@@ -64,7 +65,9 @@ function nextStation(km) {
 }
 
 function stationLine(km) {
-  return `at the next station (km ${nextStation(km)})`;
+  const next = nextStation(km);
+  if (next > DEMO_KM || km >= DEMO_KM - 0.05) return "at the finish";
+  return `at the next station (km ${next})`;
 }
 
 function cleanName(value) {
@@ -73,6 +76,7 @@ function cleanName(value) {
 
 function haptic(pattern) {
   try {
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive === false) return;
     if (typeof navigator.vibrate === "function") navigator.vibrate(pattern);
   } catch (err) {
     /* iOS Safari has no vibrate. The on-screen shake covers it. */
@@ -469,6 +473,7 @@ function beginPair() {
 }
 
 function startRun() {
+  clearFinishHold();
   const typed = $("#wearer-name");
   if (typed) setWearer(typed.value);
   run = {
@@ -480,7 +485,13 @@ function startRun() {
   lastBalance = null;
 }
 
+function clearFinishHold() {
+  window.clearTimeout(finishHoldTimer);
+  finishHoldTimer = 0;
+}
+
 function finishRun() {
+  clearFinishHold();
   if (!run || run.finishedSnap) {
     navigate("summary", 1);
     return;
@@ -490,6 +501,19 @@ function finishRun() {
   closeAlert(true);
   closeShowAlert();
   navigate("summary", 1);
+}
+
+function armFinishHold() {
+  if (finishHoldTimer || !run || run.finishedSnap) return;
+  if (current !== "live") return;
+  if (compute(performance.now()).progress < 1) return;
+  finishHoldTimer = window.setTimeout(() => {
+    finishHoldTimer = 0;
+    if (!run || run.finishedSnap) return;
+    if (current !== "live") return;
+    if (compute(performance.now()).progress < 1) return;
+    finishRun();
+  }, 2000);
 }
 
 function saveRun() {
@@ -504,6 +528,7 @@ function saveRun() {
 
 function fullReset() {
   window.clearTimeout(alertLinkTimer);
+  clearFinishHold();
   connected = false;
   run = null;
   savedRuns = [];
@@ -528,6 +553,7 @@ function fullReset() {
 
 function restartLap() {
   window.clearTimeout(alertLinkTimer);
+  clearFinishHold();
   closeShowAlert();
   closeAlert(true);
   connected = true;
@@ -674,7 +700,9 @@ function bindTripleTap(el, fn) {
 function frame(now) {
   rafId = requestAnimationFrame(frame);
   if (!run || run.finishedSnap) return;
-  if (current === "live") paintLive(compute(now));
+  const snap = compute(now);
+  if (current === "live") paintLive(snap);
+  if (snap.progress >= 1 && current === "live") armFinishHold();
 }
 
 function readLinkFlag(name) {
