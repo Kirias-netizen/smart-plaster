@@ -715,6 +715,7 @@ h1 {
   background: #fff;
   transform: translate(-50%, -50%);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(0, 0, 0, 0.15);
+  transition: left 0.45s ease;
 }
 
 .foot-note { margin-top: auto; padding: 16px 0 8px; }
@@ -1093,6 +1094,173 @@ h1 {
   .card { padding: 12px; }
   .hydro { margin-top: 12px; }
   .drink { margin-top: 10px; padding-top: 12px; padding-bottom: 12px; }
+}
+
+.wearer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 320px);
+  margin: 10px auto 0;
+  text-align: left;
+}
+#wearer-name {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1c1c1e;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#wearer-name::placeholder { color: #6e6e73; font-weight: 500; }
+.pair-wearer,
+.paired-wearer,
+.live-wearer {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pair-wearer,
+.paired-wearer { margin-top: 8px; font-size: 18px; }
+.live-wearer { margin: 2px 0 0; font-size: 18px; }
+.live-wearer[hidden],
+.pair-wearer[hidden],
+.paired-wearer[hidden] { display: none !important; }
+
+.radar.is-found span {
+  animation: none;
+  border-color: rgba(48, 209, 88, 0.7);
+  opacity: 0.45;
+  transform: scale(0.78);
+}
+.radar.is-found .plaster-hero {
+  animation: found-pop 0.55s cubic-bezier(0.2, 0.85, 0.2, 1);
+  box-shadow:
+    0 0 0 8px rgba(48, 209, 88, 0.28),
+    0 0 36px rgba(48, 209, 88, 0.6);
+}
+@keyframes found-pop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+#pair-status.is-found {
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 700;
+}
+#pair-status.is-found i { background: var(--green); animation: none; }
+
+.curve-wrap { margin: 2px 0 10px; }
+.curve { display: block; width: 100%; height: 52px; }
+.balance-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+#live-balance {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+#live-balance.is-up { color: var(--green); }
+.sum-alias {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+#live-logo,
+#home-logo,
+#live-title,
+#live-distance-stat { touch-action: manipulation; }
+
+.show-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + var(--sat)) 24px calc(24px + var(--sab));
+  background: #1f5fd6;
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+.show-alert.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.show-alert-card {
+  width: min(920px, 100%);
+  text-align: center;
+}
+.show-kicker {
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+#show-alert-title {
+  margin: 12px 0 0;
+  font-size: clamp(56px, 11vw, 132px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+.show-sub {
+  margin-top: 16px;
+  font-size: clamp(20px, 3.4vw, 36px);
+  font-weight: 600;
+  opacity: 0.92;
+}
+.show-confirm {
+  width: min(520px, 100%);
+  height: 76px;
+  margin: 36px auto 0;
+  border-radius: 999px;
+  font-size: clamp(22px, 3vw, 32px);
+  color: #000;
+}
+.show-fine {
+  margin-top: 28px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.show-fine svg { stroke: currentColor; }
+.show-alert.is-buzz .show-alert-card { animation: buzz 0.45s linear; }
+
+html.is-projector .app { max-width: min(880px, 100%); }
+html.is-projector h1 { font-size: 48px; }
+html.is-projector .stat .v { font-size: 64px; }
+html.is-projector .metric-val { font-size: 22px; }
+html.is-projector .live-wearer { font-size: 28px; }
+html.is-projector .drink-main { font-size: 26px; }
+html.is-projector #live-balance { font-size: 28px; }
+html.is-projector .curve { height: 84px; }
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .app { max-width: min(960px, 100%); }
+  h1 { font-size: 44px; }
+  .stat .v { font-size: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

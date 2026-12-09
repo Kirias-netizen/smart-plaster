@@ -1,5 +1,5 @@
 /* Smart Plaster offline cache. Bump CACHE when assets change. */
-const CACHE = "smart-plaster-v1";
+const CACHE = "smart-plaster-v2";
 
 const ASSETS = [
   "./index.html",
@@ -46,10 +46,18 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(cacheFirst(request));
 });
 
+function fetchFresh(request) {
+  const opts = {};
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    opts.signal = AbortSignal.timeout(4000);
+  }
+  return fetch(request, opts);
+}
+
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
-  const update = fetch(request)
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const update = fetchFresh(request)
     .then((response) => {
       if (response && response.ok) cache.put(request, response.clone());
       return response;
@@ -64,8 +72,10 @@ async function cacheFirst(request) {
 
 async function cacheFirstNavigate(request, fallback) {
   const cache = await caches.open(CACHE);
-  const cached = (await cache.match(fallback)) || (await cache.match(request)) || (await cache.match("./"));
-  const update = fetch(request)
+  const cached = await cache.match(fallback, { ignoreSearch: true })
+    || await cache.match("./", { ignoreSearch: true })
+    || await cache.match(request, { ignoreSearch: true });
+  const update = fetchFresh(request)
     .then((response) => {
       if (response && response.ok) cache.put(fallback, response.clone());
       return response;
