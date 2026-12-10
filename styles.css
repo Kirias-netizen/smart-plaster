@@ -531,7 +531,7 @@ h1 {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr) minmax(0, 1.32fr);
   margin-top: 16px;
   container-type: inline-size;
 }
@@ -554,11 +554,12 @@ h1 {
 }
 .stat .v {
   margin-top: 4px;
-  font-size: 40px;
+  font-size: clamp(18px, 7.4cqi, 40px);
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .u-inline {
   font-size: 15px;
@@ -1077,7 +1078,6 @@ h1 {
 @media (max-width: 389px) {
   :root { --pad: 16px; }
   h1 { font-size: 32px; }
-  .stat .v { font-size: 32px; }
   .paired-title { font-size: 24px; }
   .drink-main { font-size: 16px; }
   .plaster-wrap { width: 74px; height: 74px; }
@@ -1086,7 +1086,6 @@ h1 {
 
 @media (max-height: 700px) {
   h1 { font-size: 30px; }
-  .stat .v { font-size: 32px; }
   .plaster-wrap { width: 68px; height: 68px; }
   .radar { width: min(220px, 60vw); margin-bottom: 12px; }
   .pair-hint { font-size: 20px; }
@@ -1253,12 +1252,8 @@ h1 {
 
 html.is-projector .app { max-width: min(880px, 100%); }
 html.is-projector h1 { font-size: clamp(32px, 8vw, 48px); }
-html.is-projector .stats {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.22fr);
-}
 html.is-projector .stat .v {
-  font-size: clamp(20px, 8.2cqi, 64px);
-  white-space: nowrap;
+  font-size: clamp(18px, 7.2cqi, 56px);
 }
 html.is-projector .u-inline { font-size: 0.38em; }
 html.is-projector .metric-val { font-size: clamp(15px, 4.2vw, 22px); }
