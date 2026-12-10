@@ -16,9 +16,9 @@ Then open the site on your phone. In Safari: Share → Add to Home Screen, and l
 
 ## Flow
 
-Home → Connect Smart Plaster → Pair. Pairing plays Searching…, then Smart Plaster found. Start Run plays a 15 km time-lapse in about 75 seconds. The clock and distance stay at 0:00 and 0.0 km until the Live screen has finished opening, then for about a second more, and only then count up. At 15.0 km the summary opens after about two seconds. Finish run still opens it immediately. Save run returns Home unpaired.
+Home → Connect Smart Plaster → Pair. Pairing plays Searching…, then Smart Plaster found. Start Run plays in real time, one second per second, from 0:00 and 0.0 km, at about 5:12 per kilometre. The start time is saved in this browser when the run starts, so a later `?alert` link or a reload continues the same clock. Opening `?pair` discards that saved run and waits for Pair before a new clock starts. Finish run and the Home-mark reset clear the saved run. At a real 15.0 km the summary opens after about two seconds.
 
-The full-screen drink alert opens only from `?alert` (or `#alert`) and from the hidden logo gesture. A normal run does not pop it on its own. `?pair` plays the pairing show and then starts the live run; pairing from inside the app still waits for Start Run.
+The full-screen drink alert opens only from `?alert` (or `#alert`) and from the hidden logo gesture. A normal run does not pop it on its own. `?pair` opens the pairing screen and waits for Pair. That tap starts a new real-time run at 0:00. Pairing from inside the app still stops on the connected screen until Start Run.
 
 A single tap on the three-bar mark on Home restarts the whole demo. On Live Run, the menu has the same restart.
 
