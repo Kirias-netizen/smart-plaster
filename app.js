@@ -7,6 +7,9 @@ const DEMO_KM = 15;
 const DEMO_PACE = 312;
 const DEMO_RUN_SECONDS = DEMO_KM * DEMO_PACE;
 const HOT_SPEED = 1.65;
+/* Match the live-screen enter transition, then keep 0:00 on screen. */
+const LIVE_ENTER_MS = 400;
+const ZERO_VISIBLE_MS = 1000;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -126,6 +129,12 @@ function speedNow() {
   return hotDay ? HOT_SPEED : 1;
 }
 
+function clockStartAt(entering) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const transition = entering && !reduce ? LIVE_ENTER_MS : 0;
+  return performance.now() + transition + ZERO_VISIBLE_MS;
+}
+
 function compute(now) {
   const real = Math.max(0, (now - run.t0) / 1000);
   const progress = Math.min(1, (real * speedNow()) / DEMO_SECONDS);
@@ -234,10 +243,15 @@ function setHot(on) {
     return;
   }
   if (run && !run.finishedSnap) {
-    const snap = compute(performance.now());
-    hotDay = next;
-    const realNeeded = (snap.progress * DEMO_SECONDS) / speedNow();
-    run.t0 = performance.now() - realNeeded * 1000;
+    const now = performance.now();
+    if (run.t0 > now) {
+      hotDay = next;
+    } else {
+      const snap = compute(now);
+      hotDay = next;
+      const realNeeded = (snap.progress * DEMO_SECONDS) / speedNow();
+      run.t0 = now - realNeeded * 1000;
+    }
   } else {
     hotDay = next;
   }
@@ -506,7 +520,7 @@ function startRun() {
   const typed = $("#wearer-name");
   if (typed) setWearer(typed.value);
   run = {
-    t0: performance.now(),
+    t0: clockStartAt(true),
     intakeMl: 0,
     alerted: false,
     finishedSnap: null
@@ -589,7 +603,7 @@ function restartLap() {
   connected = true;
   if (!run || run.finishedSnap) startRun();
   else {
-    run.t0 = performance.now();
+    run.t0 = clockStartAt(current !== "live");
     run.intakeMl = 0;
     run.alerted = false;
     run.finishedSnap = null;
