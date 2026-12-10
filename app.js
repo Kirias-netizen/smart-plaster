@@ -5,6 +5,7 @@ const DRINK_ML = 250;
 const DEMO_KM = 15;
 const DEMO_PACE = 312;
 const RUN_KEY = "smart-plaster-active-run";
+const BUILD = "7";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -754,10 +755,24 @@ function frame() {
   if (snap.distance >= DEMO_KM && current === "live") armFinishHold();
 }
 
+function hashQuery() {
+  const raw = (location.hash || "").replace(/^#/, "").replace(/^\//, "");
+  return new URLSearchParams(raw);
+}
+
 function readLinkFlag(name) {
-  const params = new URLSearchParams(location.search);
-  const hash = (location.hash || "").replace(/^#/, "").split(/[?&]/)[0];
-  return params.has(name) || hash === name;
+  if (new URLSearchParams(location.search).has(name)) return true;
+  const raw = (location.hash || "").replace(/^#/, "").replace(/^\//, "");
+  if (!raw) return false;
+  const head = raw.split(/[?&]/)[0];
+  if (head === name) return true;
+  return hashQuery().has(name);
+}
+
+function linkName() {
+  const fromSearch = new URLSearchParams(location.search).get("name");
+  if (fromSearch) return fromSearch;
+  return hashQuery().get("name");
 }
 
 function syncProjector() {
@@ -796,16 +811,17 @@ function resumeStored(data, givenName) {
 }
 
 function applyDeepLink() {
-  const params = new URLSearchParams(location.search);
-  const givenName = params.get("name");
+  const givenName = linkName();
   syncProjector();
   const alert = readLinkFlag("alert");
   const demo = readLinkFlag("demo");
   const pair = readLinkFlag("pair");
-  if (pair && !alert && !demo) {
+  /* ?pair / #pair always wins, even with a stored run or other flags. */
+  if (pair) {
     clearStored();
     run = null;
     connected = false;
+    wearerName = "";
     if (givenName) setWearer(givenName);
     if (readLinkFlag("hot")) hotDay = true;
     pairLinkAuto = true;
@@ -945,6 +961,8 @@ function bind() {
   }, { once: true });
 }
 
+document.documentElement.dataset.build = BUILD;
+
 bind();
 renderChrome();
 applyDeepLink();
@@ -953,6 +971,19 @@ syncProjector();
 window.addEventListener("resize", syncProjector);
 
 if ("serviceWorker" in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let ignoreOneChange = sessionStorage.getItem("sp-sw-reload") === "1";
+  if (ignoreOneChange) sessionStorage.removeItem("sp-sw-reload");
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    if (ignoreOneChange) {
+      ignoreOneChange = false;
+      return;
+    }
+    if (sessionStorage.getItem("sp-sw-reload") === "1") return;
+    sessionStorage.setItem("sp-sw-reload", "1");
+    window.location.reload();
+  });
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {
     /* Offline support is optional if registration is blocked. */
   });
