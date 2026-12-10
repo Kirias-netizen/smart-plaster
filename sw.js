@@ -1,5 +1,5 @@
 /* Smart Plaster offline cache. Bump CACHE when assets change. */
-const CACHE = "smart-plaster-v3";
+const CACHE = "smart-plaster-v4";
 
 const ASSETS = [
   "./index.html",

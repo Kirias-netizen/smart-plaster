@@ -19,6 +19,9 @@ let wearerName = "";
 let hotDay = false;
 let pairTimer = 0;
 let foundTimer = 0;
+let pairLinkTimer = 0;
+let pairLinkAuto = false;
+let startLiveAfterPair = false;
 let alertLinkTimer = 0;
 let finishHoldTimer = 0;
 let toastTimer = 0;
@@ -128,14 +131,15 @@ function compute(now) {
   const progress = Math.min(1, (real * speedNow()) / DEMO_SECONDS);
   const distance = DEMO_KM * progress;
   const elapsed = DEMO_RUN_SECONDS * progress;
+  const rise = progress <= 0 ? 0 : Math.min(1, progress / 0.05);
   const pace = (hotDay ? 300 : DEMO_PACE) + Math.sin(progress * 20) * 7;
   const sweatBase = hotDay ? 1.55 : 1.15;
-  const sweat = sweatBase + 0.4 * progress + Math.sin(progress * 22) * 0.08;
+  const sweat = (sweatBase + 0.4 * progress + Math.sin(progress * 22) * 0.08) * rise;
   const sodiumBase = hotDay ? 980 : 760;
-  const sodiumRate = sodiumBase + 320 * progress + Math.sin(progress * 16) * 28;
+  const sodiumRate = (sodiumBase + 320 * progress + Math.sin(progress * 16) * 28) * rise;
   const hours = elapsed / 3600;
-  const fluid = ((sweatBase + sweat) / 2) * hours;
-  const sodium = ((sodiumBase + sodiumRate) / 2) * hours;
+  const fluid = ((sweatBase * rise + sweat) / 2) * hours;
+  const sodium = ((sodiumBase * rise + sodiumRate) / 2) * hours;
   const intake = run.intakeMl;
   return {
     dt: real,
@@ -243,7 +247,7 @@ function setHot(on) {
 
 function paintLive(snap) {
   text($("#live-distance"), snap.distance.toFixed(1));
-  text($("#live-pace"), formatPace(snap.pace));
+  text($("#live-pace"), snap.distance < 0.05 ? "0:00" : formatPace(snap.pace));
   text($("#live-time"), formatClock(snap.elapsed));
   text($("#live-sweat"), `${snap.sweat.toFixed(1)} L/h`);
   text($("#live-sodium"), `${Math.round(snap.sodiumRate)} mg/h`);
@@ -434,6 +438,13 @@ function replayPaired() {
   el.classList.add("play");
 }
 
+function clearPairLink() {
+  window.clearTimeout(pairLinkTimer);
+  pairLinkTimer = 0;
+  pairLinkAuto = false;
+  startLiveAfterPair = false;
+}
+
 function armPairShow() {
   window.clearTimeout(pairTimer);
   window.clearTimeout(foundTimer);
@@ -446,16 +457,26 @@ function armPairShow() {
   status.classList.remove("is-found");
   text($("#pair-status-text"), "Searching…");
   foundTimer = window.setTimeout(() => {
+    if (current !== "pair") return;
     radar.classList.add("is-found");
     status.classList.add("is-found");
     text($("#pair-status-text"), "Smart Plaster found");
     haptic([12, 40, 16]);
+    if (!pairLinkAuto) return;
+    startLiveAfterPair = true;
+    pairLinkAuto = false;
+    pairLinkTimer = window.setTimeout(() => {
+      pairLinkTimer = 0;
+      if (current === "pair") beginPair();
+    }, 800);
   }, 2200);
 }
 
 function beginPair() {
   const btn = $("#pair-go");
   if (btn.disabled) return;
+  const continueToLive = startLiveAfterPair;
+  if (!continueToLive) clearPairLink();
   btn.disabled = true;
   btn.textContent = "Pairing…";
   $("#radar").classList.add("is-locking");
@@ -469,6 +490,14 @@ function beginPair() {
     window.clearTimeout(foundTimer);
     haptic([12, 40, 16]);
     navigate("paired", 1);
+    if (!continueToLive) return;
+    startLiveAfterPair = false;
+    pairLinkTimer = window.setTimeout(() => {
+      pairLinkTimer = 0;
+      if (current !== "paired") return;
+      startRun();
+      navigate("live", 1);
+    }, 1400);
   }, 900);
 }
 
@@ -529,6 +558,7 @@ function saveRun() {
 function fullReset() {
   window.clearTimeout(alertLinkTimer);
   clearFinishHold();
+  clearPairLink();
   connected = false;
   run = null;
   savedRuns = [];
@@ -729,6 +759,7 @@ function applyDeepLink() {
   const demo = readLinkFlag("demo");
   const pair = readLinkFlag("pair");
   if (pair && !alert && !demo) {
+    pairLinkAuto = true;
     navigate("pair", 1);
     return;
   }
@@ -742,7 +773,7 @@ function applyDeepLink() {
           run.alerted = true;
           openShowAlert();
         }
-      }, 1000);
+      }, 500);
     }
   }
 }
@@ -795,7 +826,10 @@ function bind() {
     if (event.key === "Enter") nameInput.blur();
   });
 
-  $("#pair-back").addEventListener("click", () => navigate("home", -1));
+  $("#pair-back").addEventListener("click", () => {
+    clearPairLink();
+    navigate("home", -1);
+  });
   $("#pair-go").addEventListener("click", beginPair);
   $("#paired-start").addEventListener("click", () => {
     if (!(run && !run.finishedSnap)) startRun();
